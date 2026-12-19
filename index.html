@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stall Stamp Card</title>
+<meta name="claude:search" content="A digital loyalty stamp card for a food stall. Customers scan a QR code, enter their name and phone, and collect stamps toward discounts. Includes a staff stamping mode and a printable QR code page. Similar to Druto-style digital loyalty cards.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#fff8f0;--card:#fff;--ink:#2a1a14;--mute:#7a6a62;--brand:#9b1c2e;--brand-ink:#fff;--line:#ecd9cc;--gold:#f5b301;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1210;--card:#2a1d19;--ink:#f6e9e2;--mute:#b9a69c;--line:#4a3630;--brand:#e0475c}}
+:root[data-theme="dark"]{--bg:#1b1210;--card:#2a1d19;--ink:#f6e9e2;--mute:#b9a69c;--line:#4a3630;--brand:#e0475c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.4}
+main{max-width:440px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0 2px}
+p{margin:4px 0}.mute{color:var(--mute);font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:1rem;margin:6px 0}
+button,.btn{display:inline-block;width:100%;padding:12px;border:0;border-radius:10px;background:var(--brand);color:var(--brand-ink);font-size:1rem;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;margin:6px 0}
+button.ghost,.btn.ghost{background:transparent;color:var(--brand);border:1px solid var(--brand)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.s{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--mute)}
+.s.on{background:var(--brand);border:2px solid var(--brand);color:#fff;font-size:1.1rem}
+.s.gift{border-color:var(--gold);color:var(--gold);font-weight:700}
+.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.tag{display:inline-block;background:var(--gold);color:#3a2a00;font-weight:700;border-radius:8px;padding:2px 8px;font-size:.85rem}
+#qrbox{display:flex;justify-content:center;padding:16px;background:#fff;border-radius:12px}
+.hide{display:none}
+nav{display:flex;gap:6px;margin-bottom:6px}nav a{flex:1;text-align:center;padding:8px;border-radius:10px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:.9rem}
+nav a.act{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media print{nav,.noprint{display:none!important}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<main>
+<nav class="noprint"><a href="#card" id="n-card">My card</a><a href="#qr" id="n-qr">Stall QR</a></nav>
+
+<!-- CUSTOMER VIEW -->
+<section id="v-card">
+  <h1 id="title"></h1>
+  <p class="mute" id="tag"></p>
+
+  <div class="card" id="signup">
+    <b>Join our stamp card</b>
+    <p class="mute">No app needed. Enter your details to start collecting stamps.</p>
+    <input id="name" placeholder="Your name" autocomplete="name">
+    <input id="phone" placeholder="Mobile number" inputmode="tel" autocomplete="tel">
+    <button id="join">Start collecting</button>
+  </div>
+
+  <div id="mycard" class="hide">
+    <div class="card">
+      <div class="row" style="align-items:center"><b id="hello"></b><span class="tag" id="count" style="flex:none"></span></div>
+      <div class="grid" id="grid"></div>
+      <div class="bar"><i id="fill"></i></div>
+      <p class="mute" id="next" style="margin-top:8px"></p>
+    </div>
+    <div class="card"><b>Rewards</b><div id="rewards"></div></div>
+    <div class="card" id="social"><b>Follow &amp; review</b>
+      <a class="btn" id="l-g" target="_blank" rel="noopener">★ Review us on Google</a>
+      <div class="row"><a class="btn ghost" id="l-i" target="_blank" rel="noopener">Instagram</a><a class="btn ghost" id="l-w" target="_blank" rel="noopener">WhatsApp</a></div>
+    </div>
+    <div class="card noprint">
+      <b>Staff only</b>
+      <div id="staffLocked"><input id="pin" type="password" inputmode="numeric" placeholder="Staff PIN"><button class="ghost" id="unlock">Unlock</button></div>
+      <div id="staffOpen" class="hide"><button id="stamp">+ Add stamp for this bill</button><button class="ghost" id="reset">Reset card</button></div>
+      <p class="mute" id="smsg"></p>
+    </div>
+  </div>
+</section>
+
+<!-- STALL QR VIEW -->
+<section id="v-qr" class="hide">
+  <h1 id="qtitle"></h1>
+  <p class="mute">Scan to collect stamps &amp; rewards</p>
+  <div class="card"><div id="qrbox"></div><p class="mute" id="qrurl" style="word-break:break-all;text-align:center;margin-top:10px"></p></div>
+  <p class="mute noprint">To print: use the artifact's Export → PDF, then stick it on your counter. Open this page on your phone, or send the link to the printer.</p>
+</section>
+</main>
+
+<script>
+/* ===== EDIT THESE FOR YOUR STALL ===== */
+const CFG={
+  name:"Rajasthani Chaat",
+  tagline:"Panipuri, Dahipuri, Sevpuri & Chhole Tikiya. Collect a stamp on every bill and get rewarded!",
+  staffPin:"4321",
+  total:15,
+  rewards:[{at:10,text:"20% OFF your 10th bill"},{at:15,text:"50% OFF your 15th bill"}],
+  google:"",
+  instagram:"",
+  whatsapp:""
+};
+/* ===================================== */
+const $=id=>document.getElementById(id);
+const K="stallcard:v1";
+let st=null;
+try{st=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(st))}catch(e){}}
+
+$("title").textContent=CFG.name;$("qtitle").textContent=CFG.name;$("tag").textContent=CFG.tagline;
+document.title=CFG.name+" – Stamp Card";
+[["l-g",CFG.google],["l-i",CFG.instagram],["l-w",CFG.whatsapp]].forEach(([id,u])=>{if(u)$(id).href=u;else $(id).classList.add("hide")});
+if(!CFG.google&&!CFG.instagram&&!CFG.whatsapp)$("social").classList.add("hide");
+
+function render(){
+  $("signup").classList.toggle("hide",!!st);
+  $("mycard").classList.toggle("hide",!st);
+  if(!st)return;
+  const n=st.stamps;
+  $("hello").textContent="Hi "+st.name+" ("+st.phone+")";
+  $("count").textContent=n+"/"+CFG.total;
+  const g=$("grid");g.textContent="";
+  for(let i=1;i<=CFG.total;i++){
+    const d=document.createElement("div");
+    const rw=CFG.rewards.find(r=>r.at===i);
+    d.className="s"+(i<=n?" on":"")+(rw&&i>n?" gift":"");
+    d.textContent=i<=n?"✓":(rw?"🎁":i);
+    g.appendChild(d);
+  }
+  $("fill").style.width=Math.min(100,n/CFG.total*100)+"%";
+  const nx=CFG.rewards.find(r=>r.at>n);
+  $("next").textContent=nx?(nx.at-n)+" more stamp"+(nx.at-n>1?"s":"")+" to: "+nx.text:"You completed the card. Thank you!";
+  const R=$("rewards");R.textContent="";
+  CFG.rewards.forEach(r=>{
+    const p=document.createElement("p");
+    p.textContent=(n>=r.at?"✅ Unlocked: ":"🔒 ")+r.text;R.appendChild(p);
+  });
+}
+$("join").onclick=()=>{
+  const name=$("name").value.trim(),phone=$("phone").value.replace(/\D/g,"");
+  if(!name||phone.length<10){alert_("Please enter your name and a 10-digit mobile number.");return}
+  st={name,phone:phone.slice(-10),stamps:0};save();render();
+};
+function alert_(m){$("tag").textContent=m}
+let staff=false;
+$("unlock").onclick=()=>{
+  if($("pin").value===CFG.staffPin){staff=true;$("staffLocked").classList.add("hide");$("staffOpen").classList.remove("hide");$("smsg").textContent=""}
+  else $("smsg").textContent="Wrong PIN."
+};
+$("stamp").onclick=()=>{
+  if(!staff||!st)return;
+  if(st.stamps>=CFG.total){$("smsg").textContent="Card is full. Reset it for a new card.";return}
+  st.stamps++;save();render();
+  const r=CFG.rewards.find(r=>r.at===st.stamps);
+  $("smsg").textContent=r?"🎉 Reward unlocked: "+r.text:"Stamp added.";
+};
+$("reset").onclick=()=>{
+  if(!staff||!st)return;
+  if($("reset").dataset.sure){st.stamps=0;save();render();delete $("reset").dataset.sure;$("reset").textContent="Reset card";$("smsg").textContent="Card reset."}
+  else{$("reset").dataset.sure=1;$("reset").textContent="Tap again to confirm reset"}
+};
+
+function route(){
+  const h=location.hash.slice(1)==="qr"?"qr":"card";
+  $("v-card").classList.toggle("hide",h!=="card");
+  $("v-qr").classList.toggle("hide",h!=="qr");
+  $("n-card").classList.toggle("act",h==="card");$("n-qr").classList.toggle("act",h==="qr");
+  if(h==="qr"&&!$("qrbox").hasChildNodes()){
+    const url=location.href.split("#")[0];
+    $("qrurl").textContent=url;
+    try{new QRCode($("qrbox"),{text:url,width:240,height:240,correctLevel:QRCode.CorrectLevel.M})}
+    catch(e){$("qrbox").textContent="QR could not load. Use any free QR maker with the link below."}
+  }
+}
+window.addEventListener("hashchange",route);
+render();route();
+</script>
+</body>
+</html>
